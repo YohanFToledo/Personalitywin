@@ -5,10 +5,16 @@ on:
   push:
     paths:
       - 'personalizador_win.py'
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,10 +22,16 @@ jobs:
           python-version: '3.11'
       - name: Build EXE
         run: |
-          pip install pyinstaller
+          pip install "pyinstaller==6.*"
           pyinstaller --onefile --windowed --name "PersonalizadorWin" personalizador_win.py
-      - name: Upload EXE
+      - name: Upload EXE (artefacto)
         uses: actions/upload-artifact@v4
         with:
           name: PersonalizadorWin
           path: dist/PersonalizadorWin.exe
+      - name: Publicar en Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/PersonalizadorWin.exe
+          generate_release_notes: true
